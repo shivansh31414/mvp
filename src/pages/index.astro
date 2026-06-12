@@ -1,11 +1,730 @@
 ---
-import Welcome from '../components/Welcome.astro';
 import Layout from '../layouts/Layout.astro';
+import { getApplicants, getTransactions, getWebhookLogs, getWebhookConfig } from '../data/db.js';
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+// SSR Queries
+const applicants = await getApplicants();
+const transactions = await getTransactions();
+const webhookLogs = await getWebhookLogs();
+const webhookConfig = await getWebhookConfig();
+
+// Stats
+const pendingApplicants = applicants.filter(a => a.status === 'Pending Verification');
+const approvedApplicants = applicants.filter(a => a.status === 'Approved');
+const webhooksSentCount = webhookLogs.length;
+
+// Format numbers in INR
+const formatINR = (num) => {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0
+  }).format(num);
+};
+
+// Format timestamps
+const formatTime = (isoString) => {
+  return new Date(isoString).toLocaleString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    day: '2-digit',
+    month: 'short'
+  });
+};
 ---
 
-<Layout>
-	<Welcome />
+<Layout title="MSME Credit Line Console — Vercel Design">
+  <!-- Interactive Header with flowing animated gradient -->
+  <header class="hero-gradient-wrapper">
+    <div class="mesh-gradient"></div>
+    <div class="container hero-content">
+      <div class="mono-label" style="margin-bottom: 8px;">Fintech Operator POC</div>
+      <h1 style="margin-bottom: 12px; font-size: 44px;">MSME Credit Line.</h1>
+      <p style="margin-bottom: 24px; font-size: 16px; max-width: 540px; margin-left: auto; margin-right: auto; color: var(--color-body);">
+        Manage revolving business credit lines up to ₹15,000. Underwrite instantly using manual Udyam checks and dispatch payout webhooks.
+      </p>
+      
+      <div style="display: flex; justify-content: center; gap: 12px;">
+        <button id="btn-reset-db" class="btn-secondary btn-sm" style="font-family: var(--font-mono); font-size: 11px;">
+          RESET CONSOLE DB
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom: 64px;">
+    <!-- Sub-navigation Tabs -->
+    <nav class="tabs-nav">
+      <button class="tab-btn" data-tab="onboard">1. Onboard Business</button>
+      <button class="tab-btn" data-tab="ops">2. Operator Console ({pendingApplicants.length} pending)</button>
+      <button class="tab-btn" data-tab="dashboard">3. Credit Dashboard ({approvedApplicants.length} active)</button>
+      <button class="tab-btn" data-tab="logs">4. Webhook Logs ({webhooksSentCount})</button>
+    </nav>
+
+    <!-- TAB 1: ONBOARD BUSINESS -->
+    <section id="tab-onboard" class="tab-panel">
+      <div style="max-width: 600px; margin: 0 auto;">
+        <div class="card">
+          <h3 style="margin-bottom: 8px;">MSME Onboarding Form</h3>
+          <p style="margin-bottom: 24px; font-size: 14px;">Register the enterprise to initiate manual Udyam compliance verification.</p>
+          
+          <form id="form-onboard" autocomplete="off">
+            <div class="form-group">
+              <label class="form-label" for="onboard-business-name">Business Legal Name</label>
+              <input type="text" id="onboard-business-name" class="form-control" placeholder="e.g. Radhe Krishna Textiles" required />
+            </div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label" for="onboard-udyam">Udyam Registration No.</label>
+                <input type="text" id="onboard-udyam" class="form-control" placeholder="UDYAM-MH-12-0012345" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="onboard-pan">Owner / Entity PAN</label>
+                <input type="text" id="onboard-pan" class="form-control" placeholder="ABCDE1234F" style="text-transform: uppercase;" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="onboard-mobile">Mobile Number (Linked)</label>
+              <input type="tel" id="onboard-mobile" class="form-control" placeholder="e.g. 9876543210" required />
+            </div>
+
+            <div style="margin: 24px 0 16px 0; border-top: 1px solid var(--color-hairline); padding-top: 16px;">
+              <h4 style="margin-bottom: 12px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-body);">Disbursement Bank Account</h4>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="onboard-bank-name">Bank Name</label>
+              <input type="text" id="onboard-bank-name" class="form-control" placeholder="e.g. HDFC Bank" required />
+            </div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label" for="onboard-account">Account Number</label>
+                <input type="text" id="onboard-account" class="form-control" placeholder="e.g. 501002345678" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="onboard-ifsc">IFSC Code</label>
+                <input type="text" id="onboard-ifsc" class="form-control" placeholder="e.g. HDFC0000123" style="text-transform: uppercase;" required />
+              </div>
+            </div>
+
+            <div style="margin-top: 24px;">
+              <button type="submit" class="btn-primary" style="width: 100%;">SUBMIT REGISTRATION</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: OPERATOR CONSOLE -->
+    <section id="tab-ops" class="tab-panel">
+      <div class="grid-3" style="align-items: start; grid-template-columns: 2fr 1fr; gap: 24px;">
+        <!-- Verification Queue -->
+        <div class="card">
+          <h3 style="margin-bottom: 8px;">Udyam Verification Queue</h3>
+          <p style="margin-bottom: 24px; font-size: 14px;">Review pending applications and verify matching registration details manually.</p>
+
+          {pendingApplicants.length === 0 ? (
+            <div style="text-align: center; padding: 48px 0; border: 1px dashed var(--color-hairline-strong); border-radius: 6px;">
+              <p style="color: var(--color-mute); font-size: 14px;">No applications currently pending manual verification.</p>
+            </div>
+          ) : (
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              {pendingApplicants.map(app => (
+                <div class="card" style="padding: 16px; border-color: var(--color-hairline-strong);">
+                  <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+                    <div>
+                      <h4 style="margin-bottom: 2px;">{app.businessName}</h4>
+                      <code style="font-size: 12px; color: var(--color-mute);">{app.udyamNumber}</code>
+                    </div>
+                    <span class="badge badge-pending">PENDING CHECK</span>
+                  </div>
+
+                  <!-- Simulated Verification Details -->
+                  <div style="background-color: var(--color-canvas-soft-2); border-radius: 6px; padding: 12px; margin-bottom: 16px; font-size: 13px;">
+                    <div style="font-weight: 500; font-family: var(--font-mono); font-size: 11px; color: var(--color-body); margin-bottom: 8px; border-bottom: 1px solid var(--color-hairline); padding-bottom: 4px;">
+                      SIMULATED REGISTRY VALIDATION
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                      <span>PAN Match:</span>
+                      <span style="color: var(--color-success); font-weight: 500;">VALID (Verified via GSTN)</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                      <span>Entity Type:</span>
+                      <span>Proprietorship</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                      <span>Registry Status:</span>
+                      <span style="color: var(--color-success); font-weight: 500;">ACTIVE (Class: Micro)</span>
+                    </div>
+                  </div>
+
+                  <!-- Details checklist -->
+                  <div style="font-size: 13px; color: var(--color-body); margin-bottom: 16px;">
+                    <div><strong>Bank:</strong> {app.bankName} (A/C: {app.bankAccount}, IFSC: {app.bankIfsc})</div>
+                    <div><strong>PAN:</strong> {app.ownerPan} · <strong>Mobile:</strong> {app.mobile}</div>
+                  </div>
+
+                  <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                    <button class="btn-secondary btn-sm btn-reject" data-udyam={app.udyamNumber}>
+                      REJECT
+                    </button>
+                    <button class="btn-primary btn-sm btn-approve" data-udyam={app.udyamNumber}>
+                      APPROVE & ISSUE ₹15K
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <!-- Webhook Configuration -->
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+          <div class="card">
+            <h3 style="margin-bottom: 8px;">Webhook Target</h3>
+            <p style="margin-bottom: 16px; font-size: 13px;">Specify the API webhook destination (e.g. from Webhook.site) to capture payout notifications.</p>
+
+            <form id="form-webhook-config">
+              <div class="form-group" style="margin-bottom: 12px;">
+                <label class="form-label" for="webhook-url">Endpoint URL</label>
+                <input type="url" id="webhook-url" class="form-control" placeholder="https://webhook.site/..." value={webhookConfig.url} required />
+              </div>
+              <button type="submit" class="btn-primary btn-sm" style="width: 100%;">SAVE SETTINGS</button>
+            </form>
+          </div>
+          
+          <div class="card" style="background-color: var(--color-canvas-soft-2);">
+            <h4 style="margin-bottom: 8px; font-size: 13px; text-transform: uppercase;">Manual Verification Rules</h4>
+            <ul style="padding-left: 16px; font-size: 12px; color: var(--color-body); display: flex; flex-direction: column; gap: 6px;">
+              <li>Udyam ID verification validates status with the Ministry of MSME.</li>
+              <li>Approval issues a baseline ₹15,000 credit limit dynamically.</li>
+              <li>Payout drawdowns trigger real-time HTTP POST requests.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ACTIVE CREDIT LINES -->
+    <section id="tab-dashboard" class="tab-panel">
+      {approvedApplicants.length === 0 ? (
+        <div class="card" style="text-align: center; padding: 64px 0;">
+          <h3 style="margin-bottom: 12px;">No Active Credit Lines</h3>
+          <p style="color: var(--color-body); font-size: 14px; max-width: 440px; margin: 0 auto 24px auto;">
+            Once a business submits its Udyam details and an operator approves it, the active credit line ledger, drawdowns, and repayment portal will show up here.
+          </p>
+          <button class="btn-primary" onclick="switchTab('onboard')">Go Onboard Business</button>
+        </div>
+      ) : (
+        <div style="display: flex; flex-direction: column; gap: 24px;">
+          <!-- Select MSME -->
+          <div class="card" style="padding: 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <label class="form-label" style="margin-bottom: 0;" for="dashboard-select-msme">Selected Business:</label>
+              <select id="dashboard-select-msme" class="form-control" style="width: 280px; height: 36px;">
+                {approvedApplicants.map(a => (
+                  <option value={a.udyamNumber}>{a.businessName} ({a.udyamNumber})</option>
+                ))}
+              </select>
+            </div>
+            
+            <div id="dashboard-onboarding-meta" style="font-size: 12px; color: var(--color-mute);">
+              Approved limit: ₹15,000 baseline
+            </div>
+          </div>
+
+          <!-- Selected MSME Dashboard Grid -->
+          <div id="msme-dashboard-content" class="grid-3" style="grid-template-columns: 1fr 2fr; gap: 24px;">
+            <!-- Left Side: Balances & Operations -->
+            <div style="display: flex; flex-direction: column; gap: 24px;">
+              <!-- Credit Balance Panel -->
+              <div class="card" style="background-color: var(--color-primary); color: var(--color-on-primary);">
+                <div class="mono-label" style="color: var(--color-hairline-strong); margin-bottom: 4px;">Available Limit</div>
+                <h2 id="display-available-limit" style="color: var(--color-on-primary); font-size: 36px; margin-bottom: 16px;">₹15,000</h2>
+                
+                <div style="border-top: 1px solid #333; padding-top: 12px; display: flex; justify-content: space-between; font-size: 13px;">
+                  <div>
+                    <div style="color: var(--color-hairline-strong);">Outstanding Balance</div>
+                    <div id="display-outstanding-balance" style="font-weight: 600; font-size: 15px;">₹0</div>
+                  </div>
+                  <div style="text-align: right;">
+                    <div style="color: var(--color-hairline-strong);">Total Credit Limit</div>
+                    <div style="font-weight: 600; font-size: 15px;">₹15,000</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Drawdown Form -->
+              <div class="card">
+                <h3 style="margin-bottom: 8px;">Request Payout</h3>
+                <p style="margin-bottom: 16px; font-size: 13px;">Drawdown cash from the revolving limit. Triggers payout webhook.</p>
+
+                <form id="form-drawdown">
+                  <div class="form-group">
+                    <label class="form-label" for="drawdown-amount">Drawdown Amount (₹)</label>
+                    <input type="number" id="drawdown-amount" class="form-control" placeholder="Enter amount (max ₹15,000)" min="1" max="15000" required />
+                  </div>
+                  <button type="submit" class="btn-primary" style="width: 100%;">EXECUTE DRAWDOWN</button>
+                </form>
+              </div>
+
+              <!-- Repayment Form -->
+              <div class="card">
+                <h3 style="margin-bottom: 8px;">Simulate Repayment</h3>
+                <p style="margin-bottom: 16px; font-size: 13px;">Pay down outstanding balances to restore the available credit limit.</p>
+
+                <form id="form-repay">
+                  <div class="form-group">
+                    <label class="form-label" for="repay-amount">Repayment Amount (₹)</label>
+                    <input type="number" id="repay-amount" class="form-control" placeholder="Enter amount" min="1" required />
+                  </div>
+                  <button type="submit" class="btn-secondary" style="width: 100%;">SUBMIT REPAYMENT</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Right Side: Transaction Ledger -->
+            <div class="card">
+              <h3 style="margin-bottom: 16px;">Ledger & Transaction History</h3>
+              <div class="table-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>TXN ID</th>
+                      <th>Type</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                      <th>Timestamp</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ledger-rows">
+                    <!-- Dynamic Rows -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+
+    <!-- TAB 4: WEBHOOK LOGS -->
+    <section id="tab-logs" class="tab-panel">
+      <div class="card">
+        <h3 style="margin-bottom: 8px;">Webhook Log Console</h3>
+        <p style="margin-bottom: 24px; font-size: 14px;">Inspect outgoing payout payloads, HTTP status responses, and network latencies.</p>
+
+        {webhookLogs.length === 0 ? (
+          <div style="text-align: center; padding: 48px 0; border: 1px dashed var(--color-hairline-strong); border-radius: 6px;">
+            <p style="color: var(--color-mute); font-size: 14px;">No webhook attempts recorded yet. Request a credit drawdown to trigger one.</p>
+          </div>
+        ) : (
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            {webhookLogs.slice().reverse().map(log => (
+              <div class="card" style="padding: 16px; border-color: var(--color-hairline);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                  <div>
+                    <code style="font-family: var(--font-mono); font-size: 12px; font-weight: 600;">{log.id}</code>
+                    <span style="font-size: 12px; color: var(--color-mute); margin-left: 8px;">
+                      Txn: {log.transactionId} · {formatTime(log.timestamp)}
+                    </span>
+                  </div>
+                  
+                  <div style="display: flex; gap: 8px; align-items: center;">
+                    <span style="font-size: 12px; font-family: var(--font-mono); color: var(--color-body);">{log.latencyMs}ms</span>
+                    <span class={`badge ${log.responseStatus >= 200 && log.responseStatus < 300 ? 'badge-settled' : 'badge-failed'}`}>
+                      HTTP {log.responseStatus}
+                    </span>
+                  </div>
+                </div>
+
+                <div style="font-size: 12px; color: var(--color-body); margin-bottom: 12px; word-break: break-all;">
+                  <strong>Target:</strong> <code>{log.webhookUrl}</code>
+                </div>
+
+                <!-- Expander toggle button -->
+                <button class="btn-secondary btn-sm btn-toggle-payload" style="font-size: 11px; padding: 4px 8px; height: auto;" data-target={`payload-${log.id}`}>
+                  INSPECT DETAILS
+                </button>
+
+                <!-- Detailed payload viewer -->
+                <div id={`payload-${log.id}`} style="display: none; margin-top: 12px; border-top: 1px solid var(--color-hairline); padding-top: 12px; font-family: var(--font-mono); font-size: 11px; background-color: var(--color-canvas-soft-2); border-radius: 6px; padding: 12px; overflow-x: auto;">
+                  <div style="font-weight: 600; color: var(--color-ink); margin-bottom: 6px;">REQUEST PAYLOAD:</div>
+                  <pre style="margin-bottom: 12px; max-height: 200px; overflow-y: auto;">{JSON.stringify(log.requestPayload, null, 2)}</pre>
+                  
+                  <div style="font-weight: 600; color: var(--color-ink); margin-bottom: 6px;">RESPONSE HEADERS:</div>
+                  <pre style="margin-bottom: 12px; max-height: 150px; overflow-y: auto;">{JSON.stringify(log.responseHeaders, null, 2)}</pre>
+
+                  <div style="font-weight: 600; color: var(--color-ink); margin-bottom: 6px;">RESPONSE BODY:</div>
+                  <pre style="max-height: 200px; overflow-y: auto; white-space: pre-wrap; word-break: break-all;">{log.responseBody}</pre>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  </main>
+
+  <!-- Serialized backend state injected to client-side -->
+  <script is:inline define:vars={{ applicants, transactions, webhookLogs, webhookConfig }} id="backend-data"></script>
+
+  <!-- Client-side SPA routing and AJAX scripts -->
+  <script is:inline>
+    // Tab controller
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabId);
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.id === `tab-${tabId}`);
+      });
+      localStorage.setItem('activeTab', tabId);
+    }
+
+    // Attach tab listeners
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        switchTab(btn.dataset.tab);
+      });
+    });
+
+    // Restore active tab
+    const activeTab = localStorage.getItem('activeTab') || 'onboard';
+    switchTab(activeTab);
+
+    // Initialize state
+    const dataEl = document.getElementById('backend-data');
+    let msmes = [];
+    let txns = [];
+    
+    // Safety check on loaded data
+    if (window.applicants) msmes = window.applicants;
+    if (window.transactions) txns = window.transactions;
+
+    // Expandable Webhook Logs inspector
+    document.querySelectorAll('.btn-toggle-payload').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.target;
+        const panel = document.getElementById(targetId);
+        if (panel) {
+          const isHidden = panel.style.display === 'none';
+          panel.style.display = isHidden ? 'block' : 'none';
+          btn.textContent = isHidden ? 'COLLAPSE DETAILS' : 'INSPECT DETAILS';
+        }
+      });
+    });
+
+    // 1. Onboarding submission
+    const formOnboard = document.getElementById('form-onboard');
+    if (formOnboard) {
+      formOnboard.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const payload = {
+          businessName: document.getElementById('onboard-business-name').value.trim(),
+          udyamNumber: document.getElementById('onboard-udyam').value.trim().toUpperCase(),
+          ownerPan: document.getElementById('onboard-pan').value.trim().toUpperCase(),
+          mobile: document.getElementById('onboard-mobile').value.trim(),
+          bankName: document.getElementById('onboard-bank-name').value.trim(),
+          bankAccount: document.getElementById('onboard-account').value.trim(),
+          bankIfsc: document.getElementById('onboard-ifsc').value.trim().toUpperCase()
+        };
+
+        try {
+          const btn = formOnboard.querySelector('button[type="submit"]');
+          btn.disabled = true;
+          btn.textContent = 'SUBMITTING...';
+
+          const res = await fetch('/api/onboard', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const result = await res.json();
+          if (result.success) {
+            alert('MSME Onboarding Registered. Verification check triggered.');
+            localStorage.setItem('activeTab', 'ops');
+            window.location.reload();
+          } else {
+            alert(`Onboarding Error: ${result.error}`);
+            btn.disabled = false;
+            btn.textContent = 'SUBMIT REGISTRATION';
+          }
+        } catch (error) {
+          alert(`Network Error: ${error.message}`);
+        }
+      });
+    }
+
+    // 2. Operator Approval Actions
+    document.querySelectorAll('.btn-approve').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const udyamNumber = btn.dataset.udyam;
+        try {
+          btn.disabled = true;
+          btn.textContent = 'VERIFYING...';
+          const res = await fetch('/api/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ udyamNumber, status: 'Approved' })
+          });
+          const result = await res.json();
+          if (result.success) {
+            alert(`Udyam details verified. Credit limit of ₹15,000 unlocked for ${result.applicant.businessName}.`);
+            localStorage.setItem('selectedUdyam', udyamNumber);
+            localStorage.setItem('activeTab', 'dashboard');
+            window.location.reload();
+          } else {
+            alert(`Approval failed: ${result.error}`);
+            btn.disabled = false;
+            btn.textContent = 'APPROVE & ISSUE ₹15K';
+          }
+        } catch (error) {
+          alert('Network Error occurred.');
+          btn.disabled = false;
+        }
+      });
+    });
+
+    // 2b. Operator Rejection Action
+    document.querySelectorAll('.btn-reject').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const udyamNumber = btn.dataset.udyam;
+        const rejectReason = prompt('Specify rejection reason:', 'PAN Name Mismatched with Udyam Registry');
+        if (rejectReason === null) return; // cancelled
+
+        try {
+          btn.disabled = true;
+          btn.textContent = 'REJECTING...';
+          const res = await fetch('/api/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ udyamNumber, status: 'Rejected', rejectReason })
+          });
+          const result = await res.json();
+          if (result.success) {
+            alert(`Application rejected. Status logged.`);
+            window.location.reload();
+          } else {
+            alert(`Rejection failed: ${result.error}`);
+            btn.disabled = false;
+            btn.textContent = 'REJECT';
+          }
+        } catch (error) {
+          alert('Network Error occurred.');
+          btn.disabled = false;
+        }
+      });
+    });
+
+    // 3. Save Webhook Target Config
+    const formWebhook = document.getElementById('form-webhook-config');
+    if (formWebhook) {
+      formWebhook.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const url = document.getElementById('webhook-url').value;
+        try {
+          const btn = formWebhook.querySelector('button[type="submit"]');
+          btn.disabled = true;
+          btn.textContent = 'SAVING...';
+          const res = await fetch('/api/webhook-config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url })
+          });
+          const result = await res.json();
+          if (result.success) {
+            alert('Webhook destination saved successfully.');
+            window.location.reload();
+          } else {
+            alert(`Error: ${result.error}`);
+            btn.disabled = false;
+          }
+        } catch (error) {
+          alert('Network error.');
+        }
+      });
+    }
+
+    // 4. Reset Console Database
+    const btnReset = document.getElementById('btn-reset-db');
+    if (btnReset) {
+      btnReset.addEventListener('click', async () => {
+        if (!confirm('Are you sure you want to completely wipe all onboarded businesses, balances, and webhook log history?')) return;
+        try {
+          btnReset.textContent = 'RESETTING...';
+          await fetch('/api/reset', { method: 'POST' });
+          alert('Console database reset completed.');
+          localStorage.clear();
+          window.location.reload();
+        } catch (error) {
+          alert('Error resetting database.');
+        }
+      });
+    }
+
+    // 5. Active Credit Dashboard Ledger & Selection Controller
+    const msmeSelect = document.getElementById('dashboard-select-msme');
+    
+    function formatCurrency(num) {
+      return '₹' + new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(num);
+    }
+
+    function updateDashboardViews() {
+      if (!msmeSelect) return;
+      const selectedUdyam = msmeSelect.value;
+      if (!selectedUdyam) return;
+
+      localStorage.setItem('selectedUdyam', selectedUdyam);
+
+      const applicant = msmes.find(a => a.udyamNumber === selectedUdyam);
+      if (!applicant) return;
+
+      // Update balance gauges
+      document.getElementById('display-available-limit').textContent = formatCurrency(applicant.availableLimit);
+      document.getElementById('display-outstanding-balance').textContent = formatCurrency(applicant.outstandingBalance);
+      document.getElementById('dashboard-onboarding-meta').innerHTML = `
+        <strong>PAN:</strong> ${applicant.ownerPan} · <strong>Bank:</strong> ${applicant.bankName} (A/C: ${applicant.bankAccount})
+      `;
+
+      // Set input max limits
+      const maxDrawdown = applicant.availableLimit;
+      const inputDrawdown = document.getElementById('drawdown-amount');
+      if (inputDrawdown) {
+        inputDrawdown.max = maxDrawdown;
+        inputDrawdown.placeholder = `Enter amount (max ${formatCurrency(maxDrawdown)})`;
+      }
+
+      const maxRepay = applicant.outstandingBalance;
+      const inputRepay = document.getElementById('repay-amount');
+      if (inputRepay) {
+        inputRepay.max = maxRepay;
+        inputRepay.placeholder = `Enter amount (max ${formatCurrency(maxRepay)})`;
+      }
+
+      // Filter and render transaction rows
+      const filteredTxns = txns.filter(t => t.udyamNumber === selectedUdyam);
+      const ledgerRows = document.getElementById('ledger-rows');
+      if (ledgerRows) {
+        if (filteredTxns.length === 0) {
+          ledgerRows.innerHTML = `
+            <tr>
+              <td colspan="5" style="text-align: center; color: var(--color-mute); padding: 24px;">
+                No drawdowns or repayment logs for this account yet.
+              </td>
+            </tr>
+          `;
+        } else {
+          ledgerRows.innerHTML = filteredTxns.slice().reverse().map(t => {
+            const badgeClass = t.status === 'Settled' || t.status === 'Approved' ? 'badge-settled' : 
+                               t.status === 'Pending' ? 'badge-pending' : 'badge-failed';
+            const dateStr = new Date(t.timestamp).toLocaleString('en-IN', {
+              hour: '2-digit',
+              minute: '2-digit',
+              day: '2-digit',
+              month: 'short'
+            });
+            const colorClass = t.type.includes('Drawdown') ? 'color: var(--color-error-deep); font-weight: 500;' : 'color: var(--color-success); font-weight: 500;';
+            const prefix = t.type.includes('Drawdown') ? '-' : '+';
+            return `
+              <tr>
+                <td><code style="font-family: var(--font-mono); font-size: 11px;">${t.id}</code></td>
+                <td>
+                  <div style="font-weight: 500;">${t.type}</div>
+                  <div style="font-size: 11px; color: var(--color-mute);">${t.details || ''}</div>
+                </td>
+                <td style="${colorClass}">${prefix}${formatCurrency(t.amount)}</td>
+                <td><span class="badge ${badgeClass}">${t.status}</span></td>
+                <td style="font-size: 12px; color: var(--color-mute);">${dateStr}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    if (msmeSelect) {
+      msmeSelect.addEventListener('change', updateDashboardViews);
+      
+      // Auto-restore selected MSME from local storage if valid
+      const savedUdyam = localStorage.getItem('selectedUdyam');
+      if (savedUdyam && Array.from(msmeSelect.options).some(opt => opt.value === savedUdyam)) {
+        msmeSelect.value = savedUdyam;
+      }
+      
+      updateDashboardViews();
+    }
+
+    // 6. Drawdown Request Form Submission
+    const formDrawdown = document.getElementById('form-drawdown');
+    if (formDrawdown) {
+      formDrawdown.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const udyamNumber = msmeSelect.value;
+        const amount = document.getElementById('drawdown-amount').value;
+
+        try {
+          const btn = formDrawdown.querySelector('button[type="submit"]');
+          btn.disabled = true;
+          btn.textContent = 'DISPATCHING PAYOUT WEBHOOK...';
+
+          const res = await fetch('/api/payout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ udyamNumber, amount })
+          });
+          const result = await res.json();
+          if (result.success) {
+            alert('Payout webhook completed and drawdown settled successfully!');
+            localStorage.setItem('activeTab', 'dashboard');
+            window.location.reload();
+          } else {
+            alert(`Payout Webhook Delivery Failed!\n\nReason: ${result.error}\n\nCredit line block was reversed and limit was refunded.`);
+            localStorage.setItem('activeTab', 'logs');
+            window.location.reload();
+          }
+        } catch (error) {
+          alert('Network Error dispatcher failed.');
+        }
+      });
+    }
+
+    // 7. Repayment Form Submission
+    const formRepay = document.getElementById('form-repay');
+    if (formRepay) {
+      formRepay.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const udyamNumber = msmeSelect.value;
+        const amount = document.getElementById('repay-amount').value;
+
+        try {
+          const btn = formRepay.querySelector('button[type="submit"]');
+          btn.disabled = true;
+          btn.textContent = 'SUBMITTING REPAYMENT...';
+
+          const res = await fetch('/api/repay', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ udyamNumber, amount })
+          });
+          const result = await res.json();
+          if (result.success) {
+            alert('Repayment processed successfully. Credit limit restored.');
+            window.location.reload();
+          } else {
+            alert(`Repayment Error: ${result.error}`);
+            btn.disabled = false;
+            btn.textContent = 'SUBMIT REPAYMENT';
+          }
+        } catch (error) {
+          alert('Network Error processor failed.');
+        }
+      });
+    }
+  </script>
 </Layout>
