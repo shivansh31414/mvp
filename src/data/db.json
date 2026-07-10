@@ -1,0 +1,274 @@
+{
+  "applicants": [
+    {
+      "udyamNumber": "UDYAM-MH-12-0012345",
+      "businessName": "RD TILES & C.O.",
+      "ownerPan": "ABCDE1234F",
+      "mobile": "9876543210",
+      "bankName": "HDFC Bank",
+      "bankAccount": "501002345678",
+      "bankIfsc": "HDFC0000123",
+      "status": "Approved",
+      "creditLimit": 15000,
+      "availableLimit": 12400,
+      "outstandingBalance": 2600,
+      "appliedAt": "2026-06-12T13:03:44.945Z",
+      "approvedAt": "2026-06-12T13:04:15.278Z"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "TXN_1781269506527FAQ8",
+      "timestamp": "2026-06-12T13:05:06.527Z",
+      "udyamNumber": "UDYAM-MH-12-0012345",
+      "type": "Drawdown (Payout)",
+      "amount": 2000,
+      "status": "Failed",
+      "details": "Payout to Bank: HDFC Bank (501002345678)"
+    },
+    {
+      "id": "TXN_1781269548173A958",
+      "timestamp": "2026-06-12T13:05:48.173Z",
+      "udyamNumber": "UDYAM-MH-12-0012345",
+      "type": "Drawdown (Payout)",
+      "amount": 200,
+      "status": "Settled",
+      "details": "Payout to Bank: HDFC Bank (501002345678)"
+    },
+    {
+      "id": "TXN_17812695593270QJR",
+      "timestamp": "2026-06-12T13:05:59.327Z",
+      "udyamNumber": "UDYAM-MH-12-0012345",
+      "type": "Drawdown (Payout)",
+      "amount": 5000,
+      "status": "Settled",
+      "details": "Payout to Bank: HDFC Bank (501002345678)"
+    },
+    {
+      "id": "TXN_1781269567152VD8Y",
+      "timestamp": "2026-06-12T13:06:07.152Z",
+      "udyamNumber": "UDYAM-MH-12-0012345",
+      "type": "Repayment",
+      "amount": 100,
+      "status": "Settled",
+      "details": "Repayment via simulated Netbanking/UPI"
+    },
+    {
+      "id": "TXN_1781269576875ZW00",
+      "timestamp": "2026-06-12T13:06:16.875Z",
+      "udyamNumber": "UDYAM-MH-12-0012345",
+      "type": "Marketplace Purchase",
+      "amount": 3500,
+      "status": "Settled",
+      "details": "Purchased Wholesale Biodegradable Garment Bags (Pack of 500) from Supplier: EcoPack India Ltd."
+    },
+    {
+      "id": "TXN_17812696046385LJE",
+      "timestamp": "2026-06-12T13:06:44.638Z",
+      "udyamNumber": "UDYAM-MH-12-0012345",
+      "type": "Repayment (POS Auto-Split)",
+      "amount": 1000,
+      "status": "Settled",
+      "details": "Auto-split repayment from POS payment of ₹10000.00"
+    },
+    {
+      "id": "TXN_1781269617012MKSF",
+      "timestamp": "2026-06-12T13:06:57.012Z",
+      "udyamNumber": "UDYAM-MH-12-0012345",
+      "type": "Repayment",
+      "amount": 5000,
+      "status": "Settled",
+      "details": "Repayment via simulated Netbanking/UPI"
+    }
+  ],
+  "webhookLogs": [
+    {
+      "id": "LOG_1781269507288S2NK",
+      "timestamp": "2026-06-12T13:05:07.288Z",
+      "webhookUrl": "https://webhook.site/#!/view/fe345819-6046-4d2f-a576-d2b072d6393a",
+      "transactionId": "TXN_1781269506527FAQ8",
+      "requestHeaders": {
+        "Content-Type": "application/json",
+        "X-Fintech-Signature": "sha256_mock_sig_***"
+      },
+      "requestPayload": {
+        "transactionId": "TXN_1781269506527FAQ8",
+        "udyamNumber": "UDYAM-MH-12-0012345",
+        "businessName": "RD TILES & C.O.",
+        "ownerPan": "ABCDE1234F",
+        "payoutAmount": 2000,
+        "currency": "INR",
+        "beneficiaryBank": "HDFC Bank",
+        "beneficiaryAccount": "501002345678",
+        "beneficiaryIFSC": "HDFC0000123",
+        "timestamp": "2026-06-12T13:05:06.527Z"
+      },
+      "responseStatus": 404,
+      "responseHeaders": {
+        "content-length": "0"
+      },
+      "responseBody": "",
+      "latencyMs": 739,
+      "errorMessage": null
+    },
+    {
+      "id": "LOG_1781269548892BSV5",
+      "timestamp": "2026-06-12T13:05:48.892Z",
+      "webhookUrl": "https://webhook.site/00882d67-6a2e-4cb7-9318-e25785a24844",
+      "transactionId": "TXN_1781269548173A958",
+      "requestHeaders": {
+        "Content-Type": "application/json",
+        "X-Fintech-Signature": "sha256_mock_sig_***"
+      },
+      "requestPayload": {
+        "transactionId": "TXN_1781269548173A958",
+        "udyamNumber": "UDYAM-MH-12-0012345",
+        "businessName": "RD TILES & C.O.",
+        "ownerPan": "ABCDE1234F",
+        "payoutAmount": 200,
+        "currency": "INR",
+        "beneficiaryBank": "HDFC Bank",
+        "beneficiaryAccount": "501002345678",
+        "beneficiaryIFSC": "HDFC0000123",
+        "timestamp": "2026-06-12T13:05:48.173Z"
+      },
+      "responseStatus": 200,
+      "responseHeaders": {
+        "cache-control": "no-cache, private",
+        "content-security-policy": "signup-to-remove-csp-header 'webhook.site/register'; base-uri 'self'; form-action 'none'; script-src 'none'; worker-src 'none'; frame-src 'none';",
+        "content-type": "text/html; charset=UTF-8",
+        "date": "Fri, 12 Jun 2026 12:57:13 GMT",
+        "server": "nginx",
+        "transfer-encoding": "chunked",
+        "x-request-id": "4680c97b-a294-43fe-81f4-c12691457714",
+        "x-token-id": "00882d67-6a2e-4cb7-9318-e25785a24844"
+      },
+      "responseBody": "This URL has no default content configured. <a href=\"https://webhook.site/#!/edit/00882d67-6a2e-4cb7-9318-e25785a24844\">Change response in Webhook.site</a>.",
+      "latencyMs": 705,
+      "errorMessage": null
+    },
+    {
+      "id": "LOG_1781269560272EKXS",
+      "timestamp": "2026-06-12T13:06:00.272Z",
+      "webhookUrl": "https://webhook.site/00882d67-6a2e-4cb7-9318-e25785a24844",
+      "transactionId": "TXN_17812695593270QJR",
+      "requestHeaders": {
+        "Content-Type": "application/json",
+        "X-Fintech-Signature": "sha256_mock_sig_***"
+      },
+      "requestPayload": {
+        "transactionId": "TXN_17812695593270QJR",
+        "udyamNumber": "UDYAM-MH-12-0012345",
+        "businessName": "RD TILES & C.O.",
+        "ownerPan": "ABCDE1234F",
+        "payoutAmount": 5000,
+        "currency": "INR",
+        "beneficiaryBank": "HDFC Bank",
+        "beneficiaryAccount": "501002345678",
+        "beneficiaryIFSC": "HDFC0000123",
+        "timestamp": "2026-06-12T13:05:59.327Z"
+      },
+      "responseStatus": 200,
+      "responseHeaders": {
+        "cache-control": "no-cache, private",
+        "content-security-policy": "signup-to-remove-csp-header 'webhook.site/register'; base-uri 'self'; form-action 'none'; script-src 'none'; worker-src 'none'; frame-src 'none';",
+        "content-type": "text/html; charset=UTF-8",
+        "date": "Fri, 12 Jun 2026 12:57:25 GMT",
+        "server": "nginx",
+        "transfer-encoding": "chunked",
+        "x-request-id": "fb6f5030-f936-429d-ba98-ab2f3fe45f04",
+        "x-token-id": "00882d67-6a2e-4cb7-9318-e25785a24844"
+      },
+      "responseBody": "This URL has no default content configured. <a href=\"https://webhook.site/#!/edit/00882d67-6a2e-4cb7-9318-e25785a24844\">Change response in Webhook.site</a>.",
+      "latencyMs": 931,
+      "errorMessage": null
+    },
+    {
+      "id": "LOG_1781269577731K55I",
+      "timestamp": "2026-06-12T13:06:17.731Z",
+      "webhookUrl": "https://webhook.site/00882d67-6a2e-4cb7-9318-e25785a24844",
+      "transactionId": "TXN_1781269576875ZW00",
+      "requestHeaders": {
+        "Content-Type": "application/json",
+        "X-Fintech-Signature": "sha256_mock_sig_***"
+      },
+      "requestPayload": {
+        "transactionId": "TXN_1781269576875ZW00",
+        "udyamNumber": "UDYAM-MH-12-0012345",
+        "businessName": "RD TILES & C.O.",
+        "productId": "PROD_MOCK_1",
+        "productName": "Wholesale Biodegradable Garment Bags (Pack of 500)",
+        "purchaseAmount": 3500,
+        "currency": "INR",
+        "supplierName": "EcoPack India Ltd.",
+        "action": "FULFILL_ORDER",
+        "timestamp": "2026-06-12T13:06:16.875Z"
+      },
+      "responseStatus": 200,
+      "responseHeaders": {
+        "cache-control": "no-cache, private",
+        "content-security-policy": "signup-to-remove-csp-header 'webhook.site/register'; base-uri 'self'; form-action 'none'; script-src 'none'; worker-src 'none'; frame-src 'none';",
+        "content-type": "text/html; charset=UTF-8",
+        "date": "Fri, 12 Jun 2026 12:57:42 GMT",
+        "server": "nginx",
+        "transfer-encoding": "chunked",
+        "x-request-id": "d483adcf-0007-4e8c-be8a-3672fbe0c715",
+        "x-token-id": "00882d67-6a2e-4cb7-9318-e25785a24844"
+      },
+      "responseBody": "This URL has no default content configured. <a href=\"https://webhook.site/#!/edit/00882d67-6a2e-4cb7-9318-e25785a24844\">Change response in Webhook.site</a>.",
+      "latencyMs": 834,
+      "errorMessage": null
+    }
+  ],
+  "webhookConfig": {
+    "url": "https://webhook.site/00882d67-6a2e-4cb7-9318-e25785a24844"
+  },
+  "products": [
+    {
+      "id": "PROD_MOCK_1",
+      "name": "Wholesale Biodegradable Garment Bags (Pack of 500)",
+      "price": 3500,
+      "description": "Premium eco-friendly packaging bags for retail apparel stores.",
+      "category": "Packaging",
+      "supplier": "EcoPack India Ltd.",
+      "image": "https://images.unsplash.com/photo-1589939705384-5185137a7f0f?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+      "id": "PROD_MOCK_2",
+      "name": "Organic Cotton Weaving Thread (Box of 24 Cones)",
+      "price": 2200,
+      "description": "High-strength combed organic cotton yarn for garment manufacturing.",
+      "category": "Raw Materials",
+      "supplier": "TexFab Wholesale",
+      "image": "https://images.unsplash.com/photo-1605647540924-852290f6b0d5?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+      "id": "PROD_MOCK_3",
+      "name": "Heavy Duty Industrial Sewing Needles (Bulk Pack of 100)",
+      "price": 1200,
+      "description": "Hardened steel needles optimized for high-speed industrial stitching.",
+      "category": "Machinery & Tools",
+      "supplier": "SewTech Machinery",
+      "image": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80"
+    },
+    {
+      "id": "PROD_MOCK_4",
+      "name": "Recycled Corrugated Shipping Boxes (Pack of 200)",
+      "price": 4800,
+      "description": "Double-walled heavy duty cardboard boxes for secure shipping and storage.",
+      "category": "Packaging",
+      "supplier": "EcoPack India Ltd.",
+      "image": "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=400&q=80"
+    }
+  ],
+  "settlements": [
+    {
+      "id": "SETTLE_17812696046380XJM",
+      "timestamp": "2026-06-12T13:06:44.638Z",
+      "udyamNumber": "UDYAM-MH-12-0012345",
+      "amount": 9000,
+      "status": "Settled",
+      "details": "POS retail transaction settlement (90/10 split)"
+    }
+  ]
+}
