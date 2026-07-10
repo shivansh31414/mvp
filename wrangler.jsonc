@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "apparent-atmosphere",
+  "compatibility_date": "2024-11-01",
+  "compatibility_flags": ["nodejs_als", "nodejs_compat"],
+  "kv_namespaces": [
+    {
+      "binding": "DB_KV",
+      "id": "4612ccc9ba354d7494a3d890ae04acf0",
+      "preview_id": "21f08b6dc1834317aa2d0d8fed9da39c"
+    }
+  ]
+}
